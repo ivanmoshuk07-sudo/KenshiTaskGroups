@@ -1,4 +1,4 @@
-# KenshiTaskGroups (Task Groups) — 0.1.0-test8
+# KenshiTaskGroups (Task Groups) — 0.1.0
 
 Kenshi mod on [KenshiLua](https://github.com/Genpretz/KenshiLua) **0.3.13**. Lets you put the jobs of your squad members into numbered groups and bring a whole group to the top of a character's job list with one click.
 
@@ -42,4 +42,4 @@ Log lines are written to `KenshiLua.log` with the prefix `[TaskGroups]`.
 
 ## Status
 
-Work in progress (test builds). See the project log for details of each test.
+0.1.0 — first release. Tested in game: vanilla UI and Dark UI - 2 Rows, save/load, loading a save without groups, removing the mod.

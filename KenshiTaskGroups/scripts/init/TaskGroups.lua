@@ -4,7 +4,7 @@
 -- Группы пока хранятся только в памяти до выхода из игры.
 -- Написано под KenshiLua 0.3.13 (API MyGUI.create*/widget:createWidget).
 
-local VERSION = '0.1.0-test8-floorcopy'
+local VERSION = '0.1.0'
 local TAG = '[TaskGroups]'
 
 local TG = {}
