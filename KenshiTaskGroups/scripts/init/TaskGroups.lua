@@ -1,10 +1,11 @@
--- KenshiTaskGroups 0.1.0-test8-floorcopy
+-- KenshiTaskGroups
 -- Кнопка группы в каждой строке списка задач + панель групп + сортировка задач.
--- Порядок: активная группа -> группа 0 -> остальные группы по номеру; внутри группы порядок не меняется.
--- Группы пока хранятся только в памяти до выхода из игры.
+-- Порядок: группа 0 -> активная группа -> остальные группы по номеру; внутри группы порядок не меняется.
+-- Группы хранятся в сохранении игры (OrdersReceiver::_NV_serialise / Character::_NV_loadFromSerialise).
+-- Подпись панели переводится по языку игры (LocaleManager), иначе английский.
 -- Написано под KenshiLua 0.3.13 (API MyGUI.create*/widget:createWidget).
 
-local VERSION = '0.1.0'
+local VERSION = '0.2.0-test1'
 local TAG = '[TaskGroups]'
 
 local TG = {}
@@ -119,8 +120,8 @@ local function charKeyOf(c)
 end
 
 local function rankOf(g, active)
-    if g == active then return 0 end
-    if g == 0 then return 1 end
+    if g == 0 then return 0 end
+    if g == active then return 1 end
     return 1 + g -- 1..3 -> 2..4 (активная группа уже отсеяна)
 end
 
@@ -420,11 +421,49 @@ local function commonGroup(keys)
     return g
 end
 
-local function captionFor(g)
-    if g == nil then return '-' end
-    if g == 'mix' then return 'mix' end
-    return 'Группа ' .. g
+---------------------------------------------------------------------------
+-- Перевод подписи панели. Слово «задачи» — как в переводе самой игры (кнопка Jobs).
+-- Ключ — LocaleInfo.id из LocaleManager; неизвестный язык -> английский.
+---------------------------------------------------------------------------
+local L10N = {
+    en = { jobs = 'Jobs', mixed = 'mixed' },
+    ru = { jobs = 'Задачи', mixed = 'разные' },
+    --@@L10N@@
+}
+local FALLBACK_LANG = 'en'
+local lang = nil -- { id=, jobs=, mixed= }
+
+local function detectLanguage(reason)
+    local id, name, how = nil, nil, 'none'
+    local ok, e = pcall(function()
+        if type(LocaleManager) ~= 'table' or type(LocaleManager.getInstance) ~= 'function' then how = 'no_api'; return end
+        local lm = LocaleManager.getInstance()
+        if not lm then how = 'no_instance'; return end
+        local cur = lm:getCurrentLocale()
+        if not cur then how = 'no_locale'; return end
+        id, name, how = cur.id, cur.name, 'api'
+    end)
+    if not ok then how = 'error ' .. tostring(e) end
+    local entry = id and L10N[id]
+    if not entry and id then entry = L10N[(tostring(id):match('^(%a+)') or ''):lower()] end
+    local used = entry and id or FALLBACK_LANG
+    entry = entry or L10N[FALLBACK_LANG]
+    local new = { id = used, jobs = entry.jobs, mixed = entry.mixed }
+    if not lang or lang.id ~= new.id then
+        info('LANG reason=' .. reason .. ' how=' .. how .. ' game=' .. tostring(id) .. ' (' .. tostring(name) .. ') use=' .. used
+            .. (used ~= id and ' (fallback)' or '') .. ' text="' .. new.jobs .. ' N" / "' .. new.mixed .. '"')
+    end
+    lang = new
 end
+TG.detectLanguage = detectLanguage
+
+local function captionFor(g)
+    if not lang then detectLanguage('caption') end
+    if g == nil then return '-' end
+    if g == 'mix' then return lang.mixed end
+    return lang.jobs .. ' ' .. g
+end
+TG._captionFor = captionFor
 
 local function refreshPanel()
     if not panelText then return end
@@ -664,6 +703,8 @@ end
 -- нижняя панель игры создана (загрузка игры / пересоздание интерфейса)
 Events.on('MainBarGUI::_CONSTRUCTOR', function(mainbar)
     info('EVENT MainBarGUI::_CONSTRUCTOR')
+    local ok, e = pcall(detectLanguage, 'mainbar')
+    if not ok then err('LANG_ERROR', tostring(e)) end
     safePlace('mainbar', mainbar)
 end)
 

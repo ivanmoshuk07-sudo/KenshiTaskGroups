@@ -29,7 +29,7 @@ for iter = 1, 3000 do
     function c:movePermajob(f, t) local j = table.remove(self.jobs, f + 1); table.insert(self.jobs, t + 1, j) end
     -- ожидаемый порядок
     local act = TaskGroups.active['c']
-    local function rank(j) local g = TaskGroups.jobGroup['c'][j.typ .. '|-|0,0,0'] or 0; if g == act then return 0 elseif g == 0 then return 1 else return 1 + g end end
+    local function rank(j) local g = TaskGroups.jobGroup['c'][j.typ .. '|-|0,0,0'] or 0; if g == 0 then return 0 elseif g == act then return 1 else return 1 + g end end
     local exp = {}
     for i, j in ipairs(jobs) do exp[i] = { j = j, i = i } end
     table.sort(exp, function(a, b) local ra, rb = rank(a.j), rank(b.j); if ra ~= rb then return ra < rb end return a.i < b.i end)

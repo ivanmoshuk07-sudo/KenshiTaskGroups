@@ -3,6 +3,10 @@ local SCRIPT = ...
 local logs = {}
 KenshiLua = { log = function(l) logs[#logs+1] = l end, logError = function(l) logs[#logs+1] = l end }
 
+-- язык игры (KenshiLua LocaleManager)
+local gameLocale = { id = 'ru_RU', name = 'Русский' }
+LocaleManager = { getInstance = function() return { getCurrentLocale = function() return gameLocale end } end }
+
 local handlers = {}
 Events = { on = function(name, fn) handlers[name] = handlers[name] or {}; table.insert(handlers[name], fn); return #handlers[name] end }
 local function fire(name, ...) for _, fn in ipairs(handlers[name] or {}) do fn(...) end end
@@ -133,15 +137,15 @@ check(TaskGroups.jobGroup['charA']['42|bench1|1,2,-4'] == 2, 'stored by job key'
 fire('OrderCellView::update', cell, nil, { task = task })
 check(btn.caption == '2', 'caption kept after redraw')
 
-check(byName['TaskGroups_Panel_Text'].caption == 'Группа 1', 'panel shows Группа 1 (default)')
+check(byName['TaskGroups_Panel_Text'].caption == 'Задачи 1', 'panel shows Задачи 1 (default, ru)')
 -- 4) панель: стрелка вверх → 2, потом смешанные группы → mix
 byName['TaskGroups_Panel_Up']:click()
-check(byName['TaskGroups_Panel_Text'].caption == 'Группа 2', 'up -> Группа 2')
+check(byName['TaskGroups_Panel_Text'].caption == 'Задачи 2', 'up -> Задачи 2')
 TaskGroups.active['charB'] = 3
 fire('ForgottenGUI::selectedObjectsChanged', { mainbar = mainbar })
-check(byName['TaskGroups_Panel_Text'].caption == 'mix', 'mixed -> mix')
+check(byName['TaskGroups_Panel_Text'].caption == 'разные', 'mixed -> разные')
 byName['TaskGroups_Panel_Down']:click()
-check(byName['TaskGroups_Panel_Text'].caption == 'Группа 3', 'down from mix -> Группа 3')
+check(byName['TaskGroups_Panel_Text'].caption == 'Задачи 3', 'down from mix -> Задачи 3')
 
 -- 5) getParent не работает (вернул число) -> поиск обходом корневых виджетов
 local roots = { newWidget('Widget', 'x', 0, 0, 10, 10, 'Other'), mainRoot }
@@ -169,20 +173,20 @@ end
 TaskGroups.active['charA'] = 1
 TaskGroups.active['charB'] = 1
 local bC = cellFor(CA.jobs[3]); bC:click(); byName['TaskGroups_Picker_1']:click()
-check(names(CA) == 'C,A,B', 'group 1 job moved to top: ' .. names(CA))
-check((panelObj.refreshed or 0) >= 1, 'orders panel refreshed')
+check(names(CA) == 'A,B,C', 'group 1 job stays below group 0: ' .. names(CA))
 -- B -> группа 2; переключаем панель на 2 у выделенных => B,A,C
-local bB = cellFor(CA.jobs[3]); bB:click(); byName['TaskGroups_Picker_2']:click()
-check(names(CA) == 'C,A,B', 'group 2 job stays below 0 while active=1: ' .. names(CA))
+local bB = cellFor(CA.jobs[2]); bB:click(); byName['TaskGroups_Picker_2']:click()
+check(names(CA) == 'A,C,B', 'group 2 job below active group 1: ' .. names(CA))
+check((panelObj.refreshed or 0) >= 1, 'orders panel refreshed')
 selected = { [hand('charA')] = true }
 world.player.selectedCharacters = { toTable = function() return selected end }
 byName['TaskGroups_Panel_Up']:click()
-check(TaskGroups.active['charA'] == 2 and names(CA) == 'B,A,C', 'switch to 2 -> B,A,C: ' .. names(CA))
+check(TaskGroups.active['charA'] == 2 and names(CA) == 'A,B,C', 'switch to 2 -> A,B,C: ' .. names(CA))
 -- test4b: Character::addJob не используется; новая задача D встаёт на место при следующей смене номера/стрелке
 check(handlers['Character::addJob'] == nil, 'no Character::addJob handler')
 table.insert(CA.jobs, job('D', 4))
 byName['TaskGroups_Panel_Up']:click(); byName['TaskGroups_Panel_Down']:click()
-check(names(CA) == 'B,A,D,C', 'new job placed on next switch: ' .. names(CA))
+check(names(CA) == 'A,D,B,C', 'new job placed on next switch: ' .. names(CA))
 
 -- 7) test5: запись в GameData при сохранении, применение при загрузке
 local function smap()
@@ -214,6 +218,17 @@ fire('Character::_NV_loadFromSerialise', CA, { getAllStates = function() return 
 check(TaskGroups.jobGroup['charA'] == nil and TaskGroups.active['charA'] == nil, 'cleared when save has no groups')
 local a, j, n = TaskGroups.decode('v1;a=2;57|-|0,0,0=1;87|998-1-2-3-0|0,0,0=3;bad;x=9')
 check(a == 2 and n == 2 and j['87|998-1-2-3-0|0,0,0'] == 3, 'decode payload')
+
+-- язык: английский, неизвестный (-> английский), нет API (-> английский)
+gameLocale = { id = 'en_GB', name = 'English' }; TaskGroups.detectLanguage('test')
+local function capOf(g) TaskGroups.detectLanguage('test'); return TaskGroups._captionFor(g) end
+check(capOf(2) == 'Jobs 2' and capOf('mix') == 'mixed', 'en caption: ' .. capOf(2))
+gameLocale = { id = 'xx_YY', name = 'Mod language' }
+check(capOf(1) == 'Jobs 1', 'unknown -> en: ' .. capOf(1))
+local saved = LocaleManager; LocaleManager = nil
+check(capOf(3) == 'Jobs 3', 'no API -> en')
+LocaleManager = saved; gameLocale = { id = 'ru_RU', name = 'Русский' }
+check(capOf(1) == 'Задачи 1', 'back to ru')
 
 print('--- log ---')
 for _, l in ipairs(logs) do print(l) end
