@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- KenshiTaskGroups for Meitou. The job row and the panel are drawn through the game's internal HUD kit, so the publicized references. -->
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <AssemblyName>KenshiTaskGroups</AssemblyName>
+    <RootNamespace>TaskGroups</RootNamespace>
+    <MeitouPublicized>true</MeitouPublicized>
+    <Version>0.3.0</Version>
+    <InformationalVersion>0.3.0-test1</InformationalVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Meitou.References" Version="0.49.1" />
+    <InternalsVisibleTo Include="Meitou.Tests" />
+  </ItemGroup>
+</Project>
