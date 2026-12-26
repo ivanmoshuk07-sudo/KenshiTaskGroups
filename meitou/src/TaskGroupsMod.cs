@@ -6,7 +6,7 @@ namespace TaskGroups;
 /// <summary>Entry type (meitou.json "entry").</summary>
 public sealed class TaskGroupsMod : IMod
 {
-    public const string Version = "0.3.0-test1";
+    public const string Version = "0.3.0-test2";
 
     public void Initialize(ModContext context)
     {

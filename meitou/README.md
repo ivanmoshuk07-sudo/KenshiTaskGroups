@@ -1,6 +1,6 @@
-# KenshiTaskGroups for Meitou — 0.3.0-test1
+# KenshiTaskGroups for Meitou — 0.3.0-test2
 
-C# port of the KenshiLua mod for the [Meitou](https://github.com/VlcekM/MeitouClient) client 0.49.x (Meitou interface style).
+C# port of the KenshiLua mod for the [Meitou](https://github.com/VlcekM/MeitouClient) client 0.51.x (Meitou interface style).
 
 - The group number (0–3) in every row of the job list, with the same 0..3 list.
 - The active group panel over the time buttons, drawn as the floor panel.

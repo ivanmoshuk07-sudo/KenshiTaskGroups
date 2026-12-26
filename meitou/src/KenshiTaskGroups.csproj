@@ -9,10 +9,10 @@
     <RootNamespace>TaskGroups</RootNamespace>
     <MeitouPublicized>true</MeitouPublicized>
     <Version>0.3.0</Version>
-    <InformationalVersion>0.3.0-test1</InformationalVersion>
+    <InformationalVersion>0.3.0-test2</InformationalVersion>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="Meitou.References" Version="0.49.1" />
+    <PackageReference Include="Meitou.References" Version="0.51.0" />
     <InternalsVisibleTo Include="Meitou.Tests" />
   </ItemGroup>
 </Project>
