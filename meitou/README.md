@@ -1,4 +1,4 @@
-# KenshiTaskGroups for Meitou — 0.3.0-test4
+# KenshiTaskGroups for Meitou — 0.3.0
 
 C# port of the KenshiLua mod for the [Meitou](https://github.com/VlcekM/MeitouClient) client 0.51.x (Meitou interface style).
 
