@@ -6,14 +6,16 @@ using Meitou.Game.Rendering.Ui;
 using Meitou.Game.Ui;
 using Meitou.Game.Ui.Hud;
 using Meitou.Game.Ui.Kit;
+using Meitou.Modding;
 using Meitou.Simulation;
 using Meitou.Simulation.Production;
 
 namespace TaskGroups;
 
 /// <summary>
-/// The Meitou HUD's part: the group number in each row of the job list with its 0..3 list, and the active group's panel over the time buttons,
-/// which looks like the floor panel. Drawn inside the game's command dock (Harmony on <see cref="CommandDock"/>), on the host's thread.
+/// The Meitou HUD's part: the group number in each row of the job list with its 0..3 list, and the active group's panel which
+/// looks like the floor panel. The rows are drawn inside the game's command dock (Harmony on <see cref="CommandDock"/>), the panel is a dock of the
+/// mod's; both on the host's thread.
 /// </summary>
 static class Interface
 {
@@ -21,6 +23,12 @@ static class Interface
     const float Strip = 20f;
 
     static bool s_off;
+
+    /// <summary>The HUD's canvas, kept from the command dock (drawn before the mods' docks) for the panel's arrows and text.</summary>
+    static KitCanvas? s_canvas;
+
+    static WorldSnapshot? s_selectedFor;
+    static CharacterSnapshot[] s_selected = [];
     static float s_wide;
     static bool s_rowsDrawn, s_pickerRow;
     static (CharacterId Character, string Job, UiRect Anchor)? s_picker;
@@ -105,7 +113,7 @@ static class Interface
 
     #endregion
 
-    #region Dock: list and panel
+    #region The 0..3 list
 
     static UiRect ListRect(UiRect anchor, float s) =>
         new(anchor.X - 2f * s, anchor.Y - 4f * anchor.Height - 4f * s, anchor.Width + 4f * s, 4f * anchor.Height + 4f * s);
@@ -115,6 +123,7 @@ static class Interface
     /// <summary>The rows under the open list take no pointer.</summary>
     static void DockBefore(KitCanvas canvas, HudDockPlacement placement, float baseScale)
     {
+        s_canvas = canvas;
         s_rowsDrawn = s_pickerRow = false;
         s_input = default;
         if (s_off || s_picker is not { } picker || !placement.Visible) return;
@@ -126,7 +135,7 @@ static class Interface
         input.BlockedByWindow = true;
     }
 
-    static void DockAfter(CommandDock __instance, KitCanvas canvas, PlayerInterface player, HudDockPlacement placement, float baseScale)
+    static void DockAfter(KitCanvas canvas, PlayerInterface player, HudDockPlacement placement, float baseScale)
     {
         if (s_input.Set) canvas.Input.BlockedByWindow = s_input.Blocked;
         if (s_off || !placement.Visible) return;
@@ -136,7 +145,6 @@ static class Interface
         canvas.Scale = s;
         try
         {
-            DrawPanel(canvas, player, __instance.LastBounds, s);
             DrawList(canvas, player, s);
         }
         catch (Exception e) { Fail("dock", e); }
@@ -172,24 +180,40 @@ static class Interface
         }
     }
 
-    /// <summary>The active group of the selected characters, over the time buttons, drawn as the floor panel.</summary>
-    static void DrawPanel(KitCanvas canvas, PlayerInterface player, UiRect bounds, float s)
-    {
-        var speed = CommandDock.SpeedPlateRect(CommandDock.StripRect(bounds, s), s);
-        // As wide as the time panel: the floor panel's width leaves no room for the number after the word.
-        var r = speed with { Y = speed.Y - speed.Height - CommandDock.StripGap * s };
-        canvas.Input.RegisterHitArea(r);
-        canvas.Plate(r, tileOffset: new Vector2(40f, 110f));
+    #endregion
 
-        var selected = player.Selected();
+    #region Panel
+
+    /// <summary>
+    /// The active group panel: a dock of its own, which the player moves, scales and hides in the HUD's edit mode. First it stands over the time
+    /// buttons of the default layout, clear of the outpost card.
+    /// </summary>
+    public static void AddPanel(ModContext context)
+    {
+        context.MeitouUi.AddHudDock("panel", new MeitouDockOptions(Texts.Title, 136f, 38f, HudAnchor.BottomRight, -288f, -270f), DrawPanel);
+        Log.Info("PANEL_ADDED", "dock=KenshiTaskGroups:panel anchor=BottomRight offset=-288,-270");
+    }
+
+    static void DrawPanel(MeitouHudContext context, IMeitouCanvas ui, UiRect r)
+    {
+        if (s_canvas is not { } canvas) return;
+
+        float s = ui.Scale;
+        if (!ReferenceEquals(s_selectedFor, context.Snapshot))
+        {
+            s_selected = [.. context.Snapshot.Characters.Where(c => c.Selected)];
+            s_selectedFor = context.Snapshot;
+        }
+
+        var selected = s_selected;
         int common = Common(selected);
         float bw = 22f * s, bh = 24f * s, by = r.Y + (r.Height - bh) * 0.5f;
         var down = new UiRect(r.X + 5f * s, by, bw, bh);
         var up = new UiRect(r.X + r.Width - 5f * s - bw, by, bw, bh);
         var atlas = canvas.Renderer.Atlas;
-        bool any = selected.Count > 0;
-        if (Arrow(canvas, 0, down, any, atlas.HasAtlas, atlas.FloorDownNormal, atlas.FloorDownHover, "v", s)) Switch(player, selected, common, -1);
-        if (Arrow(canvas, 1, up, any, atlas.HasAtlas, atlas.FloorUpNormal, atlas.FloorUpHover, "^", s)) Switch(player, selected, common, 1);
+        bool any = selected.Length > 0;
+        if (Arrow(canvas, 0, down, any, atlas.HasAtlas, atlas.FloorDownNormal, atlas.FloorDownHover, "v", s)) Switch(context, selected, common, -1);
+        if (Arrow(canvas, 1, up, any, atlas.HasAtlas, atlas.FloorUpNormal, atlas.FloorUpHover, "^", s)) Switch(context, selected, common, 1);
 
         string caption = common switch { < 0 => "-", 0 => Texts.Mixed, _ => $"{Texts.Jobs} {common}" };
         var middle = new UiRect(down.X + bw, r.Y, up.X - down.X - bw, r.Height);
@@ -221,10 +245,10 @@ static class Interface
         return common;
     }
 
-    static void Switch(PlayerInterface player, IReadOnlyList<CharacterSnapshot> selected, int common, int step)
+    static void Switch(MeitouHudContext context, IReadOnlyList<CharacterSnapshot> selected, int common, int step)
     {
         int next = common <= 0 ? step > 0 ? 1 : 3 : (common - 1 + step + 3) % 3 + 1;
-        player.Say(new SwitchGroup([.. selected.Select(c => c.Id)], next) { Tick = player.Session.CommandTick });
+        context.Enqueue(new SwitchGroup([.. selected.Select(c => c.Id)], next) { Tick = context.Snapshot.Tick });
     }
 
     static string Digit(int group) => group switch { 1 => "1", 2 => "2", 3 => "3", _ => "0" };
