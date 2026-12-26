@@ -176,8 +176,8 @@ static class Interface
     static void DrawPanel(KitCanvas canvas, PlayerInterface player, UiRect bounds, float s)
     {
         var speed = CommandDock.SpeedPlateRect(CommandDock.StripRect(bounds, s), s);
-        float w = CommandDock.FloorPillWidth * s;
-        var r = new UiRect(speed.X + (speed.Width - w) * 0.5f, speed.Y - speed.Height - CommandDock.StripGap * s, w, speed.Height);
+        // As wide as the time panel: the floor panel's width leaves no room for the number after the word.
+        var r = speed with { Y = speed.Y - speed.Height - CommandDock.StripGap * s };
         canvas.Input.RegisterHitArea(r);
         canvas.Plate(r, tileOffset: new Vector2(40f, 110f));
 
@@ -194,8 +194,8 @@ static class Interface
         string caption = common switch { < 0 => "-", 0 => Texts.Mixed, _ => $"{Texts.Jobs} {common}" };
         var middle = new UiRect(down.X + bw, r.Y, up.X - down.X - bw, r.Height);
         float size = 12.5f * s, room = middle.Width - 2f * s, wide = canvas.Renderer.MeasureText(caption, size);
-        if (wide > room) size = MathF.Max(8f * s, size * room / wide);
-        canvas.DrawCenteredText(canvas.Renderer.FitText(caption, room, size), middle, size, canvas.Tokens.PaperLight);
+        if (wide > room) size *= room / wide;   // shrunk, never cut: the number is at the end
+        canvas.DrawCenteredText(caption, middle, size, canvas.Tokens.PaperLight);
     }
 
     static bool Arrow(KitCanvas canvas, int index, UiRect box, bool enabled, bool hasAtlas, MeitouAtlas.AtlasRegion normal, MeitouAtlas.AtlasRegion hover, string fallback, float s)

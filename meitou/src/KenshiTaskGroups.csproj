@@ -9,7 +9,7 @@
     <RootNamespace>TaskGroups</RootNamespace>
     <MeitouPublicized>true</MeitouPublicized>
     <Version>0.3.0</Version>
-    <InformationalVersion>0.3.0-test2</InformationalVersion>
+    <InformationalVersion>0.3.0-test3</InformationalVersion>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Meitou.References" Version="0.51.0" />
