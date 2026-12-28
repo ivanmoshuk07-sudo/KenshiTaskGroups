@@ -1,6 +1,6 @@
-# KenshiTaskGroups for Meitou — 0.3.2
+# KenshiTaskGroups for Meitou — 0.3.3
 
-C# port of the KenshiLua mod for the [Meitou](https://github.com/VlcekM/MeitouClient) client 0.53.x (Meitou interface style).
+C# port of the KenshiLua mod for the [Meitou](https://github.com/VlcekM/MeitouClient) client 0.55.x (Meitou interface style).
 
 - The group number (0–3) in every row of the job list, with the same 0..3 list.
 - The active group panel, a HUD dock of its own: move, scale or hide it in the HUD edit mode (Settings, Interface).
