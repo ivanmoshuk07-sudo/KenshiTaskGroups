@@ -8,11 +8,11 @@
     <AssemblyName>KenshiTaskGroups</AssemblyName>
     <RootNamespace>TaskGroups</RootNamespace>
     <MeitouPublicized>true</MeitouPublicized>
-    <Version>0.3.3</Version>
-    <InformationalVersion>0.3.3</InformationalVersion>
+    <Version>0.3.4</Version>
+    <InformationalVersion>0.3.4</InformationalVersion>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="Meitou.References" Version="0.55.0" />
+    <PackageReference Include="Meitou.References" Version="0.56.0" />
     <InternalsVisibleTo Include="Meitou.Tests" />
   </ItemGroup>
 </Project>
