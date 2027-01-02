@@ -2,8 +2,8 @@
   // KenshiTaskGroups — Meitou code mod (port of the KenshiLua mod).
   "id": "KenshiTaskGroups",
   "apiVersion": 9,
-  "version": "0.3.8",
-  "gameVersion": ">=0.62.0 <0.63.0",
+  "version": "0.3.9",
+  "gameVersion": ">=0.63.0 <0.64.0",
   "assemblies": ["KenshiTaskGroups.dll"],
   "entry": "TaskGroups.TaskGroupsMod",
 }
